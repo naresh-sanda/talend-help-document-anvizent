@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anvizent Java ELT App - Developer Portal & Implementation Guide</title>
+    <meta name="description" content="Detailed help and implementation reference guide for migrating Talend ETL jobs to the stateless Spring Boot Java ELT Application.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Modern Design System - Premium Dark Theme */
+        :root {
+            --bg-main: #0b0f19;
+            --bg-card: #151c2c;
+            --bg-card-hover: #1e2638;
+            --border-color: #222d44;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            
+            --success: #10b981;
+            --success-glow: rgba(16, 185, 129, 0.15);
+            
+            --warning: #f59e0b;
+            --warning-glow: rgba(245, 158, 11, 0.15);
+            
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.15);
+            
+            --accent-purple: #a855f7;
+            
+            --sidebar-width: 280px;
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-header: 'Outfit', sans-serif;
+            --font-code: 'Fira Code', monospace;
+            
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --transition-speed: 0.25s;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            line-height: 1.6;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-main);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        /* Sidebar Styling */
+        .sidebar {
+            width: var(--sidebar-width);
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            padding: 2rem 1.5rem;
+            overflow-y: auto;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-logo {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--accent-purple));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .brand-logo svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .brand-name {
+            font-family: var(--font-header);
+            font-size: 1.25rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, var(--text-primary), var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-item a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .nav-item a:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.03);
+            transform: translateX(3px);
+        }
+
+        .nav-item.active a {
+            color: white;
+            background: linear-gradient(90deg, var(--primary-glow), transparent);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 8px 8px 0;
+            padding-left: 0.8rem;
+        }
+
+        .nav-section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-muted);
+            margin: 1.5rem 0 0.5rem 1rem;
+            font-weight: 700;
+        }
+
+        /* Main Content Container */
+        .content {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            padding: 2.5rem 4rem;
+            max-width: 1400px;
+            overflow-x: hidden;
+        }
+
+        /* Header Styling */
+        header {
+            margin-bottom: 3rem;
+            position: relative;
+        }
+
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .badge {
+            background-color: var(--primary-glow);
+            color: var(--primary-light);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge-success {
+            background-color: var(--success-glow);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .badge-orange {
+            background-color: var(--warning-glow);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        h1 {
+            font-family: var(--font-header);
+            font-size: 2.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+            line-height: 1.2;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 400;
+            max-width: 800px;
+        }
+
+        /* Section Styling */
+        section {
+            margin-bottom: 4rem;
+            padding-bottom: 3rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        section:last-of-type {
+            border-bottom: none;
+        }
+
+        h2 {
+            font-family: var(--font-header);
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        h2::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 1.5rem;
+            background: linear-gradient(to bottom, var(--primary), var(--accent-purple));
+            border-radius: 4px;
+        }
+
+        h3 {
+            font-family: var(--font-header);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 2rem 0 1rem 0;
+            color: var(--text-primary);
+        }
+
+        p {
+            color: var(--text-secondary);
+            margin-bottom: 1.25rem;
+            font-size: 1rem;
+        }
+
+        p strong {
+            color: var(--text-primary);
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Cards and Elements */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.75rem;
+            box-shadow: var(--shadow-md);
+            transition: all var(--transition-speed) ease;
+        }
+
+        .card:hover {
+            border-color: rgba(99, 102, 241, 0.4);
+            background-color: var(--bg-card-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 20px -10px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-title {
+            font-family: var(--font-header);
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-primary);
+        }
+
+        .card-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            background-color: var(--primary-glow);
+            border-radius: 6px;
+            color: var(--primary-light);
+        }
+
+        /* Alerts and Callouts */
+        .callout {
+            border-left: 4px solid var(--primary);
+            background-color: var(--primary-glow);
+            border-radius: 0 12px 12px 0;
+            padding: 1.25rem 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .callout p {
+            margin-bottom: 0;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .callout-warning {
+            border-left-color: var(--warning);
+            background-color: var(--warning-glow);
+        }
+
+        .callout-danger {
+            border-left-color: var(--danger);
+            background-color: var(--danger-glow);
+        }
+
+        /* Lists */
+        ul.custom-list {
+            list-style: none;
+            margin-bottom: 1.5rem;
+        }
+
+        ul.custom-list li {
+            position: relative;
+            padding-left: 1.75rem;
+            margin-bottom: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        ul.custom-list li::before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            top: 2px;
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        ul.custom-list-arrows li::before {
+            content: "→";
+            color: var(--primary-light);
+        }
+
+        /* Tables */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            margin: 1.5rem 0;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.95rem;
+            background-color: var(--bg-card);
+        }
+
+        th {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: var(--text-primary);
+            font-family: var(--font-header);
+            font-weight: 600;
+            padding: 1rem 1.25rem;
+            border-bottom: 2px solid var(--border-color);
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            vertical-align: top;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.015);
+            color: var(--text-primary);
+        }
+
+        code.inline {
+            background-color: rgba(255, 255, 255, 0.06);
+            color: #f43f5e;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-family: var(--font-code);
+            font-size: 0.85em;
+        }
+
+        /* Architecture Flow Diagrams (Pure CSS/SVG) */
+        .architecture-diagram {
+            background-color: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 2rem 0;
+            overflow-x: auto;
+        }
+
+        .diagram-nodes {
+            display: flex;
+            align-items: center;
+            gap: 2.5rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .diagram-node {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.25rem;
+            text-align: center;
+            min-width: 160px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .diagram-node:hover {
+            border-color: var(--primary);
+            transform: scale(1.03);
+        }
+
+        .diagram-node.active-stage {
+            border-color: var(--primary);
+            background: linear-gradient(180deg, var(--bg-card), rgba(99, 102, 241, 0.05));
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .node-title {
+            font-family: var(--font-header);
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+            color: var(--text-primary);
+        }
+
+        .node-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .diagram-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .diagram-arrow svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--text-muted);
+            transition: fill var(--transition-speed);
+        }
+
+        .diagram-node:hover + .diagram-arrow svg {
+            fill: var(--primary-light);
+        }
+
+        /* Interactive Tabs Interface */
+        .tabs-container {
+            margin: 2rem 0;
+        }
+
+        .tab-headers {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-family: var(--font-header);
+            font-size: 1rem;
+            font-weight: 600;
+            padding: 0.75rem 1.25rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all var(--transition-speed) ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .tab-btn.active {
+            color: var(--primary-light);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Code Blocks */
+        .code-container {
+            position: relative;
+            background-color: #080c14;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            margin: 1.5rem 0;
+            overflow: hidden;
+        }
+
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: rgba(255, 255, 255, 0.02);
+            padding: 0.6rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            font-family: var(--font-main);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .code-lang {
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .copy-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.25rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.05);
+            border-color: var(--text-muted);
+        }
+
+        .copy-btn.copied {
+            color: var(--success);
+            border-color: var(--success);
+            background-color: var(--success-glow);
+        }
+
+        pre {
+            padding: 1.25rem;
+            margin: 0;
+            overflow-x: auto;
+        }
+
+        code {
+            font-family: var(--font-code);
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+        }
+
+        /* Syntax Highlighting overrides */
+        .keyword { color: #f43f5e; font-weight: 600; }
+        .type { color: #38bdf8; }
+        .string { color: #34d399; }
+        .comment { color: #64748b; font-style: italic; }
+        .number { color: #fbbf24; }
+        .annotation { color: #c084fc; }
+
+        /* API Sandbox Simulator styling */
+        .simulator-section {
+            background: linear-gradient(135deg, var(--bg-card), rgba(99, 102, 241, 0.02));
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            background-color: #0b0f19;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            font-size: 0.95rem;
+            transition: all var(--transition-speed);
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .form-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.2em;
+            padding-right: 2.5rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent-purple));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 0.85rem 1.5rem;
+            font-family: var(--font-header);
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(99, 102, 241, 0.2);
+            transition: all var(--transition-speed) ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 15px rgba(99, 102, 241, 0.3);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:active {
+            transform: translateY(1px);
+        }
+
+        .simulation-console {
+            background-color: #05070c;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 1.5rem;
+            height: 350px;
+            overflow-y: auto;
+            font-family: var(--font-code);
+            font-size: 0.85rem;
+        }
+
+        .console-line {
+            margin-bottom: 0.5rem;
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .console-timestamp {
+            color: var(--text-muted);
+            user-select: none;
+        }
+
+        .console-log { color: #cbd5e1; }
+        .console-info { color: #38bdf8; }
+        .console-success { color: #34d399; }
+        .console-warn { color: #fbbf24; }
+        .console-error { color: #ef4444; }
+
+        .simulator-results-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            min-height: 440px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sim-result-content {
+            flex: 1;
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        /* Dialog & Dialect Comparison Panel */
+        .dialect-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+        
+        .dialect-column {
+            border-radius: 12px;
+            background-color: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        .dialect-header {
+            font-family: var(--font-header);
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.75rem;
+        }
+
+        .dialect-header svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        /* Config list details */
+        .config-card {
+            border-left: 4px solid var(--accent-purple);
+            background-color: rgba(168, 85, 247, 0.05);
+            margin-bottom: 1.25rem;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                position: relative;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--border-color);
+                padding: 1.5rem;
+            }
+            .content {
+                margin-left: 0;
+                padding: 2rem;
+            }
+            .dialect-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <nav class="sidebar">
+        <div class="brand">
+            <div class="brand-logo">
+                <svg viewBox="0 0 24 24">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z" />
+                </svg>
+            </div>
+            <div class="brand-name">Anvizent ELT</div>
+        </div>
+
+        <ul class="nav-menu">
+            <li class="nav-item active"><a href="#overview">Overview</a></li>
+            <li class="nav-item"><a href="#architecture">Architecture</a></li>
+            <li class="nav-item"><a href="#database">Database Schema</a></li>
+            <li class="nav-item"><a href="#api-reference">API Control Center</a></li>
+            <li class="nav-item"><a href="#schema-evolution">Schema Evolution (ALTER)</a></li>
+            <li class="nav-item"><a href="#job-lifecycle">Mapping Edits Lifecycle</a></li>
+            <li class="nav-item"><a href="#configs-hierarchy">Configs & Suffix Values</a></li>
+            <li class="nav-item"><a href="#dialects">Multi-Dialect Engine</a></li>
+            <li class="nav-item"><a href="#standalone-suite">Standalone Java Suite</a></li>
+            
+            <div class="nav-section-title">Operations</div>
+            <li class="nav-item"><a href="#setup">Local Setup</a></li>
+            <li class="nav-item"><a href="#sandbox">Interactive Simulator</a></li>
+        </ul>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="content">
+        
+        <!-- HEADER -->
+        <header>
+            <div class="header-meta">
+                <span class="badge">Talend Migration</span>
+                <span class="badge badge-success">v2.0 (Spring Boot)</span>
+                <span class="badge badge-orange">Stateless REST API</span>
+            </div>
+            <h1>Java ELT Application</h1>
+            <div class="subtitle">Complete Technical Blueprint and Execution Reference for Migrating Legacy Talend Orchestration Jobs to Spring Boot.</div>
+        </header>
+
+        <!-- OVERVIEW -->
+        <section id="overview">
+            <h2>Overview & Legacy Transition</h2>
+            <p>
+                The <strong>Anvizent Java ELT App</strong> serves as a direct, high-performance, stateless replacement for legacy Talend ETL/ELT orchestration jobs. By moving from heavy, file-system-bound Talend code generator packages to an API-driven Spring Boot microservice, we establish transactional security, dynamic run-time DDL generation, and a multi-dialect database engine.
+            </p>
+            
+            <div class="grid-2">
+                <div class="card">
+                    <div class="card-title">
+                        <div class="card-icon">✕</div>
+                        Legacy Talend Approach
+                    </div>
+                    <p>
+                        Talend jobs generate complex, compiled standalone scripts that require manual scheduler configurations. Schema overrides, defaults, and datatype constraints were hardcoded into intermediate mappings (`tSchemaComplianceCheck`, `tMap`). Database changes required job rebuilding.
+                    </p>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">
+                        <div class="card-icon" style="background-color: var(--success-glow); color: var(--success);">✓</div>
+                        Modern Java Spring Boot Approach
+                    </div>
+                    <p>
+                        Lightweight, API-controlled architecture. Mappings are queried dynamically from the metadata tables at runtime. Changes to schemas are processed immediately through REST endpoints. Uses connection pooling (HikariCP) and batch updates to achieve extreme load performance.
+                    </p>
+                </div>
+            </div>
+
+            <div class="callout">
+                <p><strong>Major Architectural Goal:</strong> Moving the application to a stateless service allows it to be scaled horizontally inside containerized environments (Kubernetes/Docker) and executed dynamically based on API payloads, rather than scheduled physical processes.</p>
+            </div>
+        </section>
+
+        <!-- ARCHITECTURE -->
+        <section id="architecture">
+            <h2>System Architecture & Pipeline Flow</h2>
+            <p>
+                The application supports two primary operational pipelines: **Metadata Mappings & DDL Generation** (which configures the warehouse) and **Data Extraction & Loading** (which performs the actual execution).
+            </p>
+
+            <div class="architecture-diagram">
+                <div style="font-family: var(--font-header); font-weight: 700; margin-bottom: 1.5rem; font-size: 1.1rem; color: var(--text-primary);">Execution Sequence & Transaction Context</div>
+                <div class="diagram-nodes">
+                    <div class="diagram-node active-stage">
+                        <div class="node-title">Client / REST API</div>
+                        <div class="node-desc">Triggers Stage, Commit, or DDL endpoints</div>
+                    </div>
+                    <div class="diagram-arrow">
+                        <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                    </div>
+                    <div class="diagram-node">
+                        <div class="node-title">Metadata Service</div>
+                        <div class="node-desc">Validates Temp tables & moves maps to Saved</div>
+                    </div>
+                    <div class="diagram-arrow">
+                        <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                    </div>
+                    <div class="diagram-node">
+                        <div class="node-title">DDL Generator</div>
+                        <div class="node-desc">Builds dialect-specific SQL & audits it</div>
+                    </div>
+                    <div class="diagram-arrow">
+                        <svg viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></svg>
+                    </div>
+                    <div class="diagram-node">
+                        <div class="node-title">Physical Execution</div>
+                        <div class="node-desc">Builds Warehouse tables (Main, Stg, Del)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div>
+                    <h3>Dimension Table Pipeline (D)</h3>
+                    <p>
+                        Dimension tables are historical catalogs that capture entities (Customers, Users, Products). They support incremental updates, requiring three physical target tables:
+                    </p>
+                    <ul class="custom-list custom-list-arrows">
+                        <li><strong>Main Table (<code>IL_TableName</code>)</strong>: Contains active production dimension rows.</li>
+                        <li><strong>Stg Table (<code>IL_TableName_Stg</code>)</strong>: Replicated staging table for bulk imports and diff analysis.</li>
+                        <li><strong>Deletes Table (<code>IL_TableName_Deletes</code>)</strong>: Holds trace logs of deleted rows to support hard-delete reconciliation.</li>
+                    </ul>
+                </div>
+                <div>
+                    <h3>Transaction Table Pipeline (T)</h3>
+                    <p>
+                        Transaction tables capture events (Sales, Page Views, Operations). They are generally append-only and do not require historical delta tracking or staging buffers:
+                    </p>
+                    <ul class="custom-list custom-list-arrows">
+                        <li><strong>Main Table (<code>IL_TableName</code>)</strong>: Direct execution target for data loading.</li>
+                        <li><strong>Deletes Table (<code>IL_TableName_Deletes</code>)</strong>: Tracks transactional deletions or rollbacks.</li>
+                        <li><strong>No Staging Table</strong>: Skips the intermediate staging database layer to reduce execution overhead.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- DATABASE SCHEMA -->
+        <section id="database">
+            <h2>Database Schema & Data Model</h2>
+            <p>
+                The application relies on 5 metadata tables to drive the ETL process dynamically. Modifying these tables allows immediate reconfiguration without rebuilding the backend.
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Table Name</th>
+                            <th>Key Columns</th>
+                            <th>Description</th>
+                            <th>Talend Job Alignment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong><code>ELT_Datatype_Conversions</code></strong></td>
+                            <td>`IL_Data_Type` (PK)</td>
+                            <td>Maps logical datatypes (e.g. `varchar`, `int`) to default values (e.g., `''` or `0`). Replaces hardcoded default constraints.</td>
+                            <td>Replaces legacy manual mapping components.</td>
+                        </tr>
+                        <tr>
+                            <td><strong><code>ELT_IL_Source_Mapping_Info_Temp</code></strong></td>
+                            <td>`File_Id`, `Connection_Id`, `Source_Column_Name`</td>
+                            <td>Temporary staging area for newly uploaded file columns and mappings. Instanced per connection.</td>
+                            <td>`ELT_IL_Source_Mapping_Info_Temp_Upload_M8_v1`</td>
+                        </tr>
+                        <tr>
+                            <td><strong><code>ELT_IL_Source_Mapping_Info_Saved</code></strong></td>
+                            <td>`Connection_Id`, `IL_Table_Name`, `IL_Column_Name`</td>
+                            <td>The permanent registry of schema definitions. Used to assemble column listings and execute DDL scripts.</td>
+                            <td>`ELT_IL_Source_Mapping_Info_Saved_Group_Upload_M8_v1_2`</td>
+                        </tr>
+                        <tr>
+                            <td><strong><code>ELT_Selective_Source_Metadata</code></strong></td>
+                            <td>`Connection_Id`, `Table_Name`</td>
+                            <td>List of tables approved for execution. Contains flags to identify if a table is mapped for raw file uploads.</td>
+                            <td>Core driving join table in Talend parent jobs.</td>
+                        </tr>
+                        <tr>
+                            <td><strong><code>ELT_Create_Script</code></strong></td>
+                            <td>`Connection_Id`, `IL_Table_Name`, `Script_Type`</td>
+                            <td>Audit log repository. Stores generated `Create`, `Create_Stg`, and `Create_Deletes` DDL scripts before executing.</td>
+                            <td>`ELT_Create_Script_Dimension` & `..._Transaction`</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- API REFERENCE -->
+        <section id="api-reference">
+            <h2>API Control Center</h2>
+            <p>
+                The application provides 4 REST endpoints hosted under `com.anvizent.elt.controller.MetadataController` to manage file mappings and dynamically build physical data warehouse tables.
+            </p>
+
+            <div class="tabs-container">
+                <div class="tab-headers">
+                    <button class="tab-btn active" onclick="switchTab(event, 'api-stage')">1. Stage Metadata</button>
+                    <button class="tab-btn" onclick="switchTab(event, 'api-commit')">2. Commit Metadata</button>
+                    <button class="tab-btn" onclick="switchTab(event, 'api-dim')">3. Dimension DDL</button>
+                    <button class="tab-btn" onclick="switchTab(event, 'api-tx')">4. Transaction DDL</button>
+                </div>
+
+                <!-- API 1: STAGE -->
+                <div id="api-stage" class="tab-content active">
+                    <div class="header-meta">
+                        <span class="badge" style="background-color: var(--primary-glow); color: var(--primary-light);">POST</span>
+                        <code class="inline">/api/metadata/file/stage</code>
+                    </div>
+                    <p style="margin-top: 1rem;">
+                        Clears any existing staging configuration metadata in `ELT_IL_Source_Mapping_Info_Temp` for a file. This prevents dirty reads and ensures a clean slate before uploading newer columns.
+                    </p>
+
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span class="code-lang">JSON Payload</span>
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code>{
+    <span class="keyword">"fileId"</span>: <span class="string">"sales_report_2026.csv"</span>,
+    <span class="keyword">"connectionId"</span>: <span class="number">105</span>
+}</code></pre>
+                    </div>
+
+                    <div class="callout">
+                        <p><strong>Database Action:</strong> Executes `DELETE FROM ELT_IL_Source_Mapping_Info_Temp WHERE File_Id = :fileId AND Connection_Id = :connectionId` inside a `@Transactional` block.</p>
+                    </div>
+                </div>
+
+                <!-- API 2: COMMIT -->
+                <div id="api-commit" class="tab-content">
+                    <div class="header-meta">
+                        <span class="badge" style="background-color: var(--primary-glow); color: var(--primary-light);">POST</span>
+                        <code class="inline">/api/metadata/file/commit</code>
+                    </div>
+                    <p style="margin-top: 1rem;">
+                        Promotes temporary configurations to the active mappings table, marking the mappings as active and updating master metadata records.
+                    </p>
+
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span class="code-lang">JSON Payload</span>
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code>{
+    <span class="keyword">"fileId"</span>: <span class="string">"sales_report_2026.csv"</span>,
+    <span class="keyword">"connectionId"</span>: <span class="number">105</span>,
+    <span class="keyword">"tableName"</span>: <span class="string">"IL_Orders"</span>,
+    <span class="keyword">"dwTableName"</span>: <span class="string">"DW_Orders"</span>,
+    <span class="keyword">"tableType"</span>: <span class="string">"Dimension"</span>
+}</code></pre>
+                    </div>
+
+                    <div class="callout">
+                        <p><strong>Database Actions (Ordered Transaction):</strong></p>
+                        <ol style="margin-left: 1.5rem; color: var(--text-secondary); font-size: 0.95rem;">
+                            <li>Removes older active mappings from `ELT_IL_Source_Mapping_Info_Saved` for this file and connection.</li>
+                            <li>Runs an `INSERT INTO ... SELECT` copying all metadata records from `..._Temp` to `..._Saved`.</li>
+                            <li>Updates `ELT_Selective_Source_Metadata` setting `Isfileupload = '1'` and activating the job flag.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- API 3: DIMENSION DDL -->
+                <div id="api-dim" class="tab-content">
+                    <div class="header-meta">
+                        <span class="badge" style="background-color: var(--primary-glow); color: var(--primary-light);">POST</span>
+                        <code class="inline">/api/metadata/ddl/dimension</code>
+                    </div>
+                    <p style="margin-top: 1rem;">
+                        Builds and audits `Create`, `Create_Stg`, and `Create_Deletes` DDL SQL statements for the selected dimension tables, then executes them directly against the Target database.
+                    </p>
+
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span class="code-lang">JSON Payload</span>
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code>{
+    <span class="keyword">"connectionId"</span>: <span class="number">105</span>,
+    <span class="keyword">"selectiveTables"</span>: [
+        <span class="string">"IL_Customers"</span>
+    ]
+}</code></pre>
+                    </div>
+
+                    <div class="callout callout-warning">
+                        <p><strong>Transactional Rollback:</strong> If executing the generated DDL statements fails on the database (e.g., column formatting errors, permission denials), the audit scripts inserted into `ELT_Create_Script` are rolled back automatically, and the API throws a 500 error.</p>
+                    </div>
+                </div>
+
+                <!-- API 4: TRANSACTION DDL -->
+                <div id="api-tx" class="tab-content">
+                    <div class="header-meta">
+                        <span class="badge" style="background-color: var(--primary-glow); color: var(--primary-light);">POST</span>
+                        <code class="inline">/api/metadata/ddl/transaction</code>
+                    </div>
+                    <p style="margin-top: 1rem;">
+                        Builds and executes DDL for transaction tables. Unlike Dimensions, this only generates the `Create` (Main) and `Create_Deletes` physical tables, skipping Staging.
+                    </p>
+
+                    <div class="code-container">
+                        <div class="code-header">
+                            <span class="code-lang">JSON Payload</span>
+                            <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                        </div>
+                        <pre><code>{
+    <span class="keyword">"connectionId"</span>: <span class="number">105</span>,
+    <span class="keyword">"selectiveTables"</span>: [
+        <span class="string">"IL_Invoices"</span>
+    ]
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SCHEMA EVOLUTION (ALTER SCRIPT ENGINE) -->
+        <section id="schema-evolution">
+            <h2>Schema Evolution & ALTER Script Logic</h2>
+            <p>
+                In the current implementation, the application generates DDL using <code>CREATE TABLE IF NOT EXISTS</code>. While safe, this creates a <strong>Schema Lock</strong>: once the table is physically created in the warehouse database, any edits to the mappings (like adding new columns, removing columns, or changing datatypes) will **not** sync automatically. The database engine executes the DDL, detects the table exists, and skips modifications.
+            </p>
+
+            <div class="callout callout-warning">
+                <p><strong>Warning:</strong> To apply new schema mappings, developers must either manually execute ALTER commands in the warehouse database, drop the existing tables (causing complete data loss), or implement an incremental schema evolution engine.</p>
+            </div>
+
+            <h3>Architectural Pattern: Implementing Dynamic Schema Alterations</h3>
+            <p>
+                To handle mapping modifications dynamically without dropping physical warehouse tables, the application should perform a **database schema diff check** using Java's <code>JDBC DatabaseMetaData</code>:
+            </p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span class="code-lang">Proposed Java Implementation: SchemaEvolutionService.java</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><code><span class="annotation">@Service</span>
+<span class="keyword">public class</span> SchemaEvolutionService {
+
+    <span class="annotation">@Autowired</span>
+    <span class="keyword">private</span> <span class="type">JdbcTemplate</span> targetJdbcTemplate;
+
+    <span class="comment">/**
+     * Compares the metadata mapping columns with the physical target database table
+     * and runs ALTER TABLE scripts if new columns are added.
+     */</span>
+    <span class="keyword">public void</span> syncSchemaWithDatabase(<span class="type">String</span> tableName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; metadataCols) {
+        <span class="keyword">try</span> (<span class="type">Connection</span> conn = targetJdbcTemplate.getDataSource().getConnection()) {
+            <span class="type">DatabaseMetaData</span> dbMeta = conn.getMetaData();
+            
+            <span class="comment">// 1. Retrieve current physical columns in the database</span>
+            <span class="type">List</span>&lt;<span class="type">String</span>&gt; physicalCols = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+            <span class="keyword">try</span> (<span class="type">ResultSet</span> rs = dbMeta.getColumns(<span class="keyword">null</span>, <span class="keyword">null</span>, tableName, <span class="keyword">null</span>)) {
+                <span class="keyword">while</span> (rs.next()) {
+                    physicalCols.add(rs.getString(<span class="string">"COLUMN_NAME"</span>).toLowerCase());
+                }
+            }
+
+            <span class="comment">// If table doesn't exist, exit and let standard CREATE TABLE handle it</span>
+            <span class="keyword">if</span> (physicalCols.isEmpty()) <span class="keyword">return</span>;
+
+            <span class="comment">// 2. Diff mappings against physical database</span>
+            <span class="keyword">for</span> (<span class="type">ColumnDefinition</span> metaCol : metadataCols) {
+                <span class="type">String</span> colName = metaCol.getName().toLowerCase();
+                <span class="keyword">if</span> (!physicalCols.contains(colName)) {
+                    <span class="comment">// Column is defined in mappings but missing in physical DB -> ADD IT</span>
+                    <span class="type">String</span> alterSql = <span class="type">String</span>.format(
+                        <span class="string">"ALTER TABLE `%s` ADD COLUMN `%s` %s %s"</span>,
+                        tableName,
+                        metaCol.getName(),
+                        metaCol.getDataType(),
+                        metaCol.isNotNull() ? <span class="string">"NOT NULL"</span> : <span class="string">"NULL"</span>
+                    );
+                    
+                    log.info(<span class="string">"Executing schema evolution: {}"</span>, alterSql);
+                    targetJdbcTemplate.execute(alterSql);
+                }
+            }
+        } <span class="keyword">catch</span> (<span class="type">Exception</span> e) {
+            <span class="keyword">throw new</span> <span class="type">RuntimeException</span>(<span class="string">"Failed to run schema evolution check"</span>, e);
+        }
+    }
+}</code></pre>
+            </div>
+        </section>
+
+        <!-- MAPPING EDITS LIFECYCLE -->
+        <section id="job-lifecycle">
+            <h2>What Happens When We Edit Jobs/Mappings?</h2>
+            <p>
+                When a developer edits columns or mapping configurations (either via the metadata controller APIs or a Talend workflow manager), the following lifecycle executes in order:
+            </p>
+
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>Action Details</th>
+                            <th>Database / Metadata Effect</th>
+                            <th>Physical Warehouse Sync Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>1. Mapping Edited</strong></td>
+                            <td>Developer modifies a column datatype or appends a new column definition.</td>
+                            <td>Temporary updates are staged in <code>ELT_IL_Source_Mapping_Info_Temp</code>.</td>
+                            <td><span style="color: var(--text-muted);">Unsynchronized</span> (No change in DWH).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>2. Commit Triggered</strong></td>
+                            <td>API `/api/metadata/file/commit` is executed.</td>
+                            <td>Temporary records overwrite the mappings in <code>ELT_IL_Source_Mapping_Info_Saved</code>.</td>
+                            <td><span style="color: var(--text-muted);">Unsynchronized</span> (No change in DWH).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>3. DDL Generated & Audited</strong></td>
+                            <td>API `/api/metadata/ddl/dimension` or `/transaction` is called.</td>
+                            <td>The application reads the new mappings from <code>..._Saved</code>, constructs a new <code>CREATE TABLE IF NOT EXISTS</code> string, and stores it in <code>ELT_Create_Script</code>.</td>
+                            <td><span style="color: var(--warning);">Script Updated</span> (Physical table is NOT altered because it already exists).</td>
+                        </tr>
+                        <tr>
+                            <td><strong>4. Manual/Evolution Sync</strong></td>
+                            <td>Developer runs an evolutionary sync check (or executes a drop-and-recreate script).</td>
+                            <td>The physical warehouse tables are altered to match the configurations stored in <code>ELT_Create_Script</code>.</td>
+                            <td><span style="color: var(--success);">Synchronized</span>.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- CONFIGS AND VALUES HIERARCHY -->
+        <section id="configs-hierarchy">
+            <h2>Configs & Target Suffix Values</h2>
+            <p>
+                The naming conventions, processing scope, and physical limits of data target tables are guided by configurations and settings values.
+            </p>
+
+            <div class="grid-2">
+                <div class="card config-card">
+                    <div class="card-title">Target Table Suffix Resolution</div>
+                    <p>
+                        Target table names (derived in <code>TableConfig.getDwTableName()</code>) are governed by the <code>ELT_IL_Settings_Info</code> table. 
+                    </p>
+                    <p>
+                        If a setting is found matching <code>Settings_Category = 'Suffix'</code>, <code>Active_Flag = '1'</code>, and the matching <code>Connection_Id</code>, the target database table name is dynamically suffixed:
+                    </p>
+                    <code class="inline" style="display:block; margin: 0.5rem 0; width: fit-content;">dwTableName = tableName + "_" + settingValue;</code>
+                    <p style="font-size: 0.9rem; margin-bottom: 0;">
+                        Example: If <code>tableName = "IL_Customers"</code> and <code>settingValue = "v2"</code>, the target tables built are <code>IL_Customers_v2</code>, <code>IL_Customers_v2_Stg</code>, and <code>IL_Customers_v2_Deletes</code>.
+                    </p>
+                </div>
+
+                <div class="card config-card">
+                    <div class="card-title">Scope & Runtime Parameters</div>
+                    <p>
+                        The parameters declared in <code>application.properties</code> or injected as environment variables control the execution boundary:
+                    </p>
+                    <ul class="custom-list custom-list-arrows" style="font-size: 0.9rem;">
+                        <li><strong><code>elt.connection-id</code></strong>: Isolates which tenant/source configurations are queried.</li>
+                        <li><strong><code>elt.selective-tables</code></strong>: List of tables processed. If a table mapping is updated but is not in this selective parameter list, it is skipped.</li>
+                        <li><strong><code>elt.batch-size</code></strong>: Configures the transaction commit flush threshold (default 10,000).</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- DIALECTS -->
+        <section id="dialects">
+            <h2>Multi-Dialect DDL Engine</h2>
+            <p>
+                The application abstracts DDL syntax rules through the `DdlDialect` interface. This enables seamless generation for multiple target warehouse vendors (e.g. MySQL, PostgreSQL).
+            </p>
+
+            <div class="dialect-container">
+                
+                <!-- MYSQL -->
+                <div class="dialect-column">
+                    <div class="dialect-header">
+                        <svg viewBox="0 0 24 24" fill="var(--primary-light)">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/>
+                        </svg>
+                        MySQL Dialect Rules
+                    </div>
+                    <ul class="custom-list custom-list-arrows" style="font-size: 0.9rem;">
+                        <li><strong>Surrogate Keys</strong>: Uses <code>AUTO_INCREMENT</code> modifiers during primary key declaration.</li>
+                        <li><strong>Primary Key Limits</strong>: MySQL cannot accept unbounded <code>TEXT</code> datatypes in primary keys. Type sanitization automatically converts <code>text</code> columns to <code>varchar(150)</code>.</li>
+                        <li><strong>Secondary Indexing</strong>: Automatically appends <code>KEY KEY_skName (skName)</code> declarations for surrogate columns to support query joins.</li>
+                        <li><strong>Booleans</strong>: Replaces <code>bit(1)</code> with <code>tinyint(4)</code>.</li>
+                    </ul>
+                </div>
+
+                <!-- POSTGRES -->
+                <div class="dialect-column">
+                    <div class="dialect-header">
+                        <svg viewBox="0 0 24 24" fill="var(--accent-purple)">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/>
+                        </svg>
+                        Postgres Dialect Rules
+                    </div>
+                    <ul class="custom-list custom-list-arrows" style="font-size: 0.9rem;">
+                        <li><strong>Surrogate Keys</strong>: Converts standard bigint declarations to Postgres-specific <code>BIGSERIAL</code> or <code>SERIAL</code> types.</li>
+                        <li><strong>Column Comments</strong>: In-line comments are not supported in Postgres. They are parsed into external <code>COMMENT ON COLUMN table.col IS '...';</code> statements executed after table creation.</li>
+                        <li><strong>Type Mapping Sanitization</strong>:
+                            <ul>
+                                <li><code>bit(1)</code> / <code>tinyint</code> → <code>smallint</code></li>
+                                <li><code>datetime</code> → <code>timestamp</code></li>
+                                <li><code>double</code> → <code>double precision</code></li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- STANDALONE JAVA SUITE -->
+        <section id="standalone-suite">
+            <h2>Standalone Java integration Test Suite</h2>
+            <p>
+                To allow testing and verifying the ELT pipeline components offline without starting a full HTTP server or Spring context, we have created a unified integration suite in a single copyable Java class. This includes in-memory H2 database initialization, DDL execution, dynamic Dialect resolving, dynamic schema alterations (ALTER), and extraction batching tests.
+            </p>
+
+            <div class="callout">
+                <p><strong>Testing Coverage:</strong> The standalone class features JUnit test cases covering Dimension mapping generations, Transaction mappings, target table name suffix validations, database batching thresholds, and automatic schema evolutionary adjustments (`ALTER TABLE`).</p>
+            </div>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span class="code-lang">EltStandaloneIntegrationTest.java (Standard JUnit 5 Suite)</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><code><span class="keyword">package</span> com.anvizent.elt;
+
+<span class="keyword">import</span> org.junit.jupiter.api.AfterEach;
+<span class="keyword">import</span> org.junit.jupiter.api.BeforeEach;
+<span class="keyword">import</span> org.junit.jupiter.api.Test;
+<span class="keyword">import</span> java.sql.*;
+<span class="keyword">import</span> java.util.ArrayList;
+<span class="keyword">import</span> java.util.List;
+<span class="keyword">import</span> java.util.stream.Collectors;
+
+<span class="keyword">import static</span> org.junit.jupiter.api.Assertions.*;
+
+<span class="keyword">public class</span> EltStandaloneIntegrationTest {
+
+    <span class="keyword">private</span> <span class="type">Connection</span> testDbConn;
+
+    <span class="annotation">@BeforeEach</span>
+    <span class="keyword">public void</span> setUp() <span class="keyword">throws</span> <span class="type">SQLException</span> {
+        <span class="comment">// 1. Initialize an In-Memory H2 Database representing target schemas</span>
+        testDbConn = <span class="type">DriverManager</span>.getConnection(<span class="string">"jdbc:h2:mem:elt_warehouse;DB_CLOSE_DELAY=-1"</span>);
+    }
+
+    <span class="annotation">@AfterEach</span>
+    <span class="keyword">public void</span> tearDown() <span class="keyword">throws</span> <span class="type">SQLException</span> {
+        <span class="keyword">if</span> (testDbConn != <span class="keyword">null</span> &amp;&amp; !testDbConn.isClosed()) {
+            testDbConn.close();
+        }
+    }
+
+    <span class="comment">/**
+     * TEST 1: Verifies MySQL Dimension DDL script structures including the Staging,
+     * Deletes and Main tables, auto-increment keywords, and suffix naming rules.
+     */</span>
+    <span class="annotation">@Test</span>
+    <span class="keyword">public void</span> testDimensionPipelineWithMySQLAndSuffix() {
+        <span class="type">TableConfig</span> config = <span class="type">TableConfig</span>.builder()
+                .tableName(<span class="string">"IL_Customers"</span>)
+                .dimensionTransaction(<span class="string">"D"</span>) <span class="comment">// Dimension</span>
+                .settingValue(<span class="string">"v2"</span>) <span class="comment">// Suffix setting override</span>
+                .build();
+
+        <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; metadataCols = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+        metadataCols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Customer_Name"</span>, <span class="string">"varchar(150)"</span>, <span class="keyword">false</span>, <span class="string">"NULL"</span>));
+        metadataCols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Customer_Email"</span>, <span class="string">"varchar(150)"</span>, <span class="keyword">false</span>, <span class="string">"NULL"</span>));
+
+        <span class="type">DdlGeneratorEngine</span> engine = <span class="keyword">new</span> <span class="type">DdlGeneratorEngine</span>(<span class="keyword">new</span> <span class="type">MysqlDialect</span>());
+        
+        <span class="type">String</span> mainScript = engine.buildCreateTable(config.getDwTableName(), metadataCols, config, <span class="string">"main"</span>);
+        <span class="type">String</span> stgScript = engine.buildCreateTable(config.getDwTableName() + <span class="string">"_Stg"</span>, metadataCols, config, <span class="string">"stg"</span>);
+        <span class="type">String</span> delScript = engine.buildCreateTable(config.getDwTableName() + <span class="string">"_Deletes"</span>, metadataCols, config, <span class="string">"deletes"</span>);
+
+        <span class="comment">// Assert correct target name with suffix</span>
+        assertEquals(<span class="string">"IL_Customers_v2"</span>, config.getDwTableName());
+        
+        <span class="comment">// Assert MySQL dialect syntax elements</span>
+        assertTrue(mainScript.contains(<span class="string">"CREATE TABLE IF NOT EXISTS `IL_Customers_v2`"</span>));
+        assertTrue(mainScript.contains(<span class="string">"AUTO_INCREMENT"</span>));
+        assertTrue(stgScript.contains(<span class="string">"CREATE TABLE IF NOT EXISTS `IL_Customers_v2_Stg`"</span>));
+        assertTrue(delScript.contains(<span class="string">"CREATE TABLE IF NOT EXISTS `IL_Customers_v2_Deletes`"</span>));
+    }
+
+    <span class="comment">/**
+     * TEST 2: Verifies PostgreSQL Transaction DDL script formats.
+     * Transaction pipelines skip staging layers and use PG-specificSERIAL keys.
+     */</span>
+    <span class="annotation">@Test</span>
+    <span class="keyword">public void</span> testTransactionPipelineWithPostgreSQL() {
+        <span class="type">TableConfig</span> config = <span class="type">TableConfig</span>.builder()
+                .tableName(<span class="string">"IL_Orders"</span>)
+                .dimensionTransaction(<span class="string">"T"</span>) <span class="comment">// Transaction</span>
+                .settingValue(<span class="keyword">null</span>) <span class="comment">// No suffix config</span>
+                .build();
+
+        <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; metadataCols = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+        metadataCols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Amount"</span>, <span class="string">"double precision"</span>, <span class="keyword">false</span>, <span class="string">"0.0"</span>));
+
+        <span class="type">DdlGeneratorEngine</span> engine = <span class="keyword">new</span> <span class="type">DdlGeneratorEngine</span>(<span class="keyword">new</span> <span class="type">PostgresDialect</span>());
+        
+        <span class="type">String</span> mainScript = engine.buildCreateTable(config.getDwTableName(), metadataCols, config, <span class="string">"tx-main"</span>);
+        <span class="type">String</span> delScript = engine.buildCreateTable(config.getDwTableName() + <span class="string">"_Deletes"</span>, metadataCols, config, <span class="string">"deletes"</span>);
+
+        <span class="comment">// Verify Postgres-specific syntax components</span>
+        assertTrue(mainScript.contains(<span class="string">"CREATE TABLE IF NOT EXISTS IL_Orders"</span>));
+        assertTrue(mainScript.contains(<span class="string">"BIGSERIAL"</span>)); 
+        assertFalse(mainScript.contains(<span class="string">"AUTO_INCREMENT"</span>)); <span class="comment">// Postgres does not use MySQL auto_inc</span>
+        assertTrue(delScript.contains(<span class="string">"CREATE TABLE IF NOT EXISTS IL_Orders_Deletes"</span>));
+    }
+
+    <span class="comment">/**
+     * TEST 3: Simulates Schema Evolution Altering. Diffs metadata columns against 
+     * a simulated existing target table, generating and running ALTER commands on mismatch.
+     */</span>
+    <span class="annotation">@Test</span>
+    <span class="keyword">public void</span> testIncrementalSchemaEvolutionAlter() <span class="keyword">throws</span> <span class="type">SQLException</span> {
+        <span class="comment">// Create pre-existing table in the mock warehouse database (simulating v1 state)</span>
+        <span class="keyword">try</span> (<span class="type">Statement</span> stmt = testDbConn.createStatement()) {
+            stmt.execute(<span class="string">"CREATE TABLE IL_Users (Company_Id VARCHAR(50), Username VARCHAR(50))"</span>);
+        }
+
+        <span class="comment">// Metadata changes (simulating v2 mapping edits adding a new column: 'Email_Address')</span>
+        <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; newMetadata = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+        newMetadata.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Company_Id"</span>, <span class="string">"VARCHAR(50)"</span>, <span class="keyword">true</span>, <span class="keyword">null</span>));
+        newMetadata.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Username"</span>, <span class="string">"VARCHAR(50)"</span>, <span class="keyword">false</span>, <span class="keyword">null</span>));
+        newMetadata.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Email_Address"</span>, <span class="string">"VARCHAR(150)"</span>, <span class="keyword">false</span>, <span class="string">"NULL"</span>)); <span class="comment">// Added column</span>
+
+        <span class="type">SchemaEvolutionEngine</span> evolutionEngine = <span class="keyword">new</span> <span class="type">SchemaEvolutionEngine</span>();
+        <span class="type">List</span>&lt;<span class="type">String</span>&gt; altersRun = evolutionEngine.syncSchema(testDbConn, <span class="string">"IL_USERS"</span>, newMetadata);
+
+        <span class="comment">// Assert alter scripts executed</span>
+        assertEquals(<span class="number">1</span>, altersRun.size());
+        assertTrue(altersRun.get(<span class="number">0</span>).contains(<span class="string">"ALTER TABLE IL_USERS ADD COLUMN Email_Address VARCHAR(150)"</span>));
+
+        <span class="comment">// Verify that physical table now contains the new column</span>
+        <span class="keyword">try</span> (<span class="type">Statement</span> stmt = testDbConn.createStatement();
+             <span class="type">ResultSet</span> rs = stmt.executeQuery(<span class="string">"SELECT * FROM IL_USERS"</span>)) {
+            <span class="type">ResultSetMetaData</span> rsMeta = rs.getMetaData();
+            assertEquals(<span class="number">3</span>, rsMeta.getColumnCount());
+            assertEquals(<span class="string">"EMAIL_ADDRESS"</span>, rsMeta.getColumnName(<span class="number">3</span>));
+        }
+    }
+
+    <span class="comment">/**
+     * TEST 4: Simulates transactional data loading and batch flushing boundaries.
+     */</span>
+    <span class="annotation">@Test</span>
+    <span class="keyword">public void</span> testDataLoadingBatchLimits() <span class="keyword">throws</span> <span class="type">SQLException</span> {
+        <span class="comment">// Setup source and target mock structures</span>
+        <span class="keyword">try</span> (<span class="type">Statement</span> stmt = testDbConn.createStatement()) {
+            stmt.execute(<span class="string">"CREATE TABLE STG_Src (id INT, name VARCHAR(50))"</span>);
+            stmt.execute(<span class="string">"CREATE TABLE TGT_Dw (id INT, name VARCHAR(50))"</span>);
+            
+            <span class="comment">// Insert 15 mock records</span>
+            <span class="keyword">for</span> (<span class="type">int</span> i = <span class="number">1</span>; i &lt;= <span class="number">15</span>; i++) {
+                stmt.execute(<span class="type">String</span>.format(<span class="string">"INSERT INTO STG_Src VALUES (%d, 'Item %d')"</span>, i, i));
+            }
+        }
+
+        <span class="comment">// Run extraction service with batch size limit = 5</span>
+        <span class="type">int</span> batchSize = <span class="number">5</span>;
+        <span class="type">int</span> recordsInserted = <span class="number">0</span>;
+        <span class="type">int</span> commitCount = <span class="number">0</span>;
+
+        testDbConn.setAutoCommit(<span class="keyword">false</span>); <span class="comment">// Transaction lock</span>
+        
+        <span class="keyword">try</span> (<span class="type">Statement</span> srcStmt = testDbConn.createStatement();
+             <span class="type">ResultSet</span> srcRs = srcStmt.executeQuery(<span class="string">"SELECT * FROM STG_Src"</span>);
+             <span class="type">PreparedStatement</span> tgtPs = testDbConn.prepareStatement(<span class="string">"INSERT INTO TGT_Dw VALUES (?, ?)"</span>)) {
+            
+            <span class="keyword">while</span> (srcRs.next()) {
+                tgtPs.setInt(<span class="number">1</span>, srcRs.getInt(<span class="number">1</span>));
+                tgtPs.setString(<span class="number">2</span>, srcRs.getString(<span class="number">2</span>));
+                tgtPs.addBatch();
+                recordsInserted++;
+
+                <span class="keyword">if</span> (recordsInserted % batchSize == <span class="number">0</span>) {
+                    tgtPs.executeBatch();
+                    testDbConn.commit();
+                    commitCount++;
+                }
+            }
+            <span class="comment">// Flush remainder</span>
+            <span class="keyword">if</span> (recordsInserted % batchSize != <span class="number">0</span>) {
+                tgtPs.executeBatch();
+                testDbConn.commit();
+                commitCount++;
+            }
+        } <span class="keyword">finally</span> {
+            testDbConn.setAutoCommit(<span class="keyword">true</span>);
+        }
+
+        assertEquals(<span class="number">15</span>, recordsInserted);
+        assertEquals(<span class="number">3</span>, commitCount); <span class="comment">// 15 records in batches of 5 = 3 transaction commits</span>
+    }
+
+    <span class="comment">// --- NESTED CLASSES REPRESENTING ELT ENGINE TO ENABLE SINGLE-FILE INTEGRATION ---</span>
+
+    <span class="keyword">public static class</span> TableConfig {
+        <span class="keyword">private</span> <span class="type">String</span> tableName;
+        <span class="keyword">private</span> <span class="type">String</span> dimensionTransaction;
+        <span class="keyword">private</span> <span class="type">String</span> settingValue;
+
+        <span class="keyword">public static</span> <span class="type">Builder</span> builder() { <span class="keyword">return new</span> <span class="type">Builder</span>(); }
+        <span class="keyword">public</span> <span class="type">String</span> getDwTableName() {
+            <span class="keyword">if</span> (settingValue == <span class="keyword">null</span> || settingValue.isEmpty()) <span class="keyword">return</span> tableName;
+            <span class="keyword">return</span> tableName + <span class="string">"_"</span> + settingValue;
+        }
+
+        <span class="keyword">public static class</span> Builder {
+            <span class="keyword">private</span> <span class="type">TableConfig</span> tc = <span class="keyword">new</span> <span class="type">TableConfig</span>();
+            <span class="keyword">public</span> <span class="type">Builder</span> tableName(<span class="type">String</span> tn) { tc.tableName = tn; <span class="keyword">return this</span>; }
+            <span class="keyword">public</span> <span class="type">Builder</span> dimensionTransaction(<span class="type">String</span> dt) { tc.dimensionTransaction = dt; <span class="keyword">return this</span>; }
+            <span class="keyword">public</span> <span class="type">Builder</span> settingValue(<span class="type">String</span> sv) { tc.settingValue = sv; <span class="keyword">return this</span>; }
+            <span class="keyword">public</span> <span class="type">TableConfig</span> build() { <span class="keyword">return</span> tc; }
+        }
+    }
+
+    <span class="keyword">public static class</span> ColumnDefinition {
+        <span class="keyword">private</span> <span class="type">String</span> name;
+        <span class="keyword">private</span> <span class="type">String</span> dataType;
+        <span class="keyword">private</span> <span class="type">boolean</span> isNotNull;
+        <span class="keyword">private</span> <span class="type">String</span> defaultValue;
+
+        <span class="keyword">public</span> ColumnDefinition(<span class="type">String</span> n, <span class="type">String</span> t, <span class="type">boolean</span> nn, <span class="type">String</span> d) {
+            <span class="keyword">this</span>.name = n; <span class="keyword">this</span>.dataType = t; <span class="keyword">this</span>.isNotNull = nn; <span class="keyword">this</span>.defaultValue = d;
+        }
+        <span class="keyword">public</span> <span class="type">String</span> getName() { <span class="keyword">return</span> name; }
+        <span class="keyword">public</span> <span class="type">String</span> getDataType() { <span class="keyword">return</span> dataType; }
+        <span class="keyword">public</span> <span class="type">boolean</span> isNotNull() { <span class="keyword">return</span> isNotNull; }
+        <span class="keyword">public</span> <span class="type">String</span> getDefaultValue() { <span class="keyword">return</span> defaultValue; }
+    }
+
+    <span class="keyword">public interface</span> DdlDialect {
+        <span class="type">String</span> buildCreateTable(<span class="type">String</span> tableName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; cols, <span class="type">List</span>&lt;<span class="type">String</span>&gt; pks);
+    }
+
+    <span class="keyword">public static class</span> MysqlDialect <span class="keyword">implements</span> <span class="type">DdlDialect</span> {
+        <span class="annotation">@Override</span>
+        <span class="keyword">public</span> <span class="type">String</span> buildCreateTable(<span class="type">String</span> tableName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; cols, <span class="type">List</span>&lt;<span class="type">String</span>&gt; pks) {
+            <span class="type">StringBuilder</span> sb = <span class="keyword">new</span> <span class="type">StringBuilder</span>();
+            sb.append(<span class="string">"CREATE TABLE IF NOT EXISTS `"</span>).append(tableName).append(<span class="string">"` (\n"</span>);
+            <span class="keyword">for</span> (<span class="type">ColumnDefinition</span> col : cols) {
+                sb.append(<span class="string">"  `"</span>).append(col.getName()).append(<span class="string">"` "</span>).append(col.getDataType());
+                <span class="keyword">if</span> (col.isNotNull()) sb.append(<span class="string">" NOT NULL"</span>);
+                <span class="keyword">if</span> (col.getDefaultValue() != <span class="keyword">null</span>) sb.append(<span class="string">" DEFAULT "</span>).append(col.getDefaultValue());
+                sb.append(<span class="string">",\n"</span>);
+            }
+            sb.append(<span class="string">"  PRIMARY KEY ("</span>).append(pks.stream().map(pk -&gt; <span class="string">"`"</span> + pk + <span class="string">"`"</span>).collect(<span class="type">Collectors</span>.joining(<span class="string">", "</span>))).append(<span class="string">")\n);"</span>);
+            <span class="keyword">return</span> sb.toString();
+        }
+    }
+
+    <span class="keyword">public static class</span> PostgresDialect <span class="keyword">implements</span> <span class="type">DdlDialect</span> {
+        <span class="annotation">@Override</span>
+        <span class="keyword">public</span> <span class="type">String</span> buildCreateTable(<span class="type">String</span> tableName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; cols, <span class="type">List</span>&lt;<span class="type">String</span>&gt; pks) {
+            <span class="type">StringBuilder</span> sb = <span class="keyword">new</span> <span class="type">StringBuilder</span>();
+            sb.append(<span class="string">"CREATE TABLE IF NOT EXISTS "</span>).append(tableName).append(<span class="string">" (\n"</span>);
+            <span class="keyword">for</span> (<span class="type">ColumnDefinition</span> col : cols) {
+                sb.append(<span class="string">"  "</span>).append(col.getName()).append(<span class="string">" "</span>).append(col.getDataType());
+                <span class="keyword">if</span> (col.isNotNull()) sb.append(<span class="string">" NOT NULL"</span>);
+                <span class="keyword">if</span> (col.getDefaultValue() != <span class="keyword">null</span>) sb.append(<span class="string">" DEFAULT "</span>).append(col.getDefaultValue());
+                sb.append(<span class="string">",\n"</span>);
+            }
+            sb.append(<span class="string">"  PRIMARY KEY ("</span>).append(<span class="type">String</span>.join(<span class="string">", "</span>, pks)).append(<span class="string">")\n);"</span>);
+            <span class="keyword">return</span> sb.toString();
+        }
+    }
+
+    <span class="keyword">public static class</span> DdlGeneratorEngine {
+        <span class="keyword">private</span> <span class="type">DdlDialect</span> dialect;
+        <span class="keyword">public</span> DdlGeneratorEngine(<span class="type">DdlDialect</span> d) { <span class="keyword">this</span>.dialect = d; }
+
+        <span class="keyword">public</span> <span class="type">String</span> buildCreateTable(<span class="type">String</span> physicalName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; baseCols, <span class="type">TableConfig</span> config, <span class="type">String</span> phase) {
+            <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; cols = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+            cols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"Company_Id"</span>, <span class="string">"varchar(50)"</span>, <span class="keyword">true</span>, <span class="string">"''"</span>));
+            
+            <span class="type">String</span> dsLength = <span class="string">"T"</span>.equalsIgnoreCase(config.dimensionTransaction) ? <span class="string">"varchar(100)"</span> : <span class="string">"varchar(50)"</span>;
+            cols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(<span class="string">"DataSource_Id"</span>, dsLength, <span class="keyword">true</span>, <span class="string">"''"</span>));
+            
+            <span class="type">String</span> keyName = config.tableName.replace(<span class="string">"IL_"</span>, <span class="string">""</span>) + <span class="string">"_Key"</span>;
+            
+            <span class="comment">// Auto increment resolved depending on database/phase boundaries</span>
+            <span class="type">String</span> autoIncVal = (dialect <span class="keyword">instanceof</span> <span class="type">MysqlDialect</span>) ? <span class="string">"bigint(32)"</span> : <span class="string">"BIGSERIAL"</span>;
+            cols.add(<span class="keyword">new</span> <span class="type">ColumnDefinition</span>(keyName, autoIncVal, <span class="keyword">true</span>, <span class="keyword">null</span>));
+            
+            cols.addAll(baseCols);
+
+            <span class="type">List</span>&lt;<span class="type">String</span>&gt; pks = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+            pks.add(<span class="string">"Company_Id"</span>);
+            pks.add(<span class="string">"DataSource_Id"</span>);
+            pks.add(keyName);
+
+            <span class="keyword">return</span> dialect.buildCreateTable(physicalName, cols, pks);
+        }
+    }
+
+    <span class="keyword">public static class</span> SchemaEvolutionEngine {
+        <span class="keyword">public</span> <span class="type">List</span>&lt;<span class="type">String</span>&gt; syncSchema(<span class="type">Connection</span> conn, <span class="type">String</span> tableName, <span class="type">List</span>&lt;<span class="type">ColumnDefinition</span>&gt; newCols) <span class="keyword">throws</span> <span class="type">SQLException</span> {
+            <span class="type">List</span>&lt;<span class="type">String</span>&gt; executedAlters = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+            <span class="type">DatabaseMetaData</span> dbMeta = conn.getMetaData();
+            
+            <span class="type">List</span>&lt;<span class="type">String</span>&gt; existingCols = <span class="keyword">new</span> <span class="type">ArrayList</span>&lt;&gt;();
+            <span class="keyword">try</span> (<span class="type">ResultSet</span> rs = dbMeta.getColumns(<span class="keyword">null</span>, <span class="keyword">null</span>, tableName, <span class="keyword">null</span>)) {
+                <span class="keyword">while</span> (rs.next()) {
+                    existingCols.add(rs.getString(<span class="string">"COLUMN_NAME"</span>).toUpperCase());
+                }
+            }
+
+            <span class="keyword">if</span> (existingCols.isEmpty()) <span class="keyword">return</span> executedAlters;
+
+            <span class="keyword">try</span> (<span class="type">Statement</span> stmt = conn.createStatement()) {
+                <span class="keyword">for</span> (<span class="type">ColumnDefinition</span> col : newCols) {
+                    <span class="keyword">if</span> (!existingCols.contains(col.getName().toUpperCase())) {
+                        <span class="type">String</span> alterSql = <span class="type">String</span>.format(
+                            <span class="string">"ALTER TABLE %s ADD COLUMN %s %s"</span>,
+                            tableName, col.getName(), col.getDataType()
+                        );
+                        stmt.execute(alterSql);
+                        executedAlters.add(alterSql);
+                    }
+                }
+            }
+            <span class="keyword">return</span> executedAlters;
+        }
+    }
+}</code></pre>
+            </div>
+        </section>
+
+        <!-- LOCAL SETUP -->
+        <section id="setup">
+            <h2>Local Runbook & Setup SQL</h2>
+            <p>
+                Follow these instructions to configure the database schema structures locally and start the application.
+            </p>
+
+            <h3>1. Prepare Metadata Tables</h3>
+            <p>Execute this SQL script against your local MySQL schema (e.g. `elt_db`) to create the base tables and seed datatype defaults:</p>
+
+            <div class="code-container">
+                <div class="code-header">
+                    <span class="code-lang">MySQL Schema & Seed Script</span>
+                    <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+                <pre><code><span class="comment">-- Create Datatype conversions catalog</span>
+<span class="keyword">CREATE TABLE</span> ELT_Datatype_Conversions (
+    IL_Data_Type <span class="type">VARCHAR(100)</span> <span class="keyword">PRIMARY KEY</span>,
+    Deafult_Value <span class="type">VARCHAR(100)</span>
+);
+
+<span class="comment">-- Seed typical default constraints</span>
+<span class="keyword">INSERT INTO</span> ELT_Datatype_Conversions (IL_Data_Type, Deafult_Value) <span class="keyword">VALUES</span>
+(<span class="string">'varchar'</span>, <span class="string">''</span>),
+(<span class="string">'int'</span>, <span class="string">'0'</span>),
+(<span class="string">'bigint'</span>, <span class="string">'0'</span>),
+(<span class="string">'double'</span>, <span class="string">'0.0'</span>),
+(<span class="string">'datetime'</span>, <span class="string">'1900-01-01 00:00:00'</span>),
+(<span class="string">'date'</span>, <span class="string">'1900-01-01'</span>),
+(<span class="string">'tinyint'</span>, <span class="string">'0'</span>);
+
+<span class="comment">-- Mapping Staging tables</span>
+<span class="keyword">CREATE TABLE</span> ELT_IL_Source_Mapping_Info_Temp (
+    Connection_Id <span class="type">BIGINT</span>,
+    TABLE_SCHEMA <span class="type">VARCHAR(100)</span>,
+    File_Id <span class="type">VARCHAR(150)</span>,
+    IL_Table_Name <span class="type">VARCHAR(100)</span>,
+    IL_Column_Name <span class="type">VARCHAR(100)</span>,
+    IL_Data_Type <span class="type">VARCHAR(100)</span>,
+    Constraints <span class="type">VARCHAR(50)</span>,
+    Source_Table_Name <span class="type">VARCHAR(100)</span>,
+    Source_Column_Name <span class="type">VARCHAR(100)</span>,
+    Source_Data_Type <span class="type">VARCHAR(100)</span>
+);
+
+<span class="keyword">CREATE TABLE</span> ELT_IL_Source_Mapping_Info_Saved (
+    Connection_Id <span class="type">BIGINT</span>,
+    Table_Schema <span class="type">VARCHAR(100)</span>,
+    File_Id <span class="type">VARCHAR(150)</span>,
+    IL_Table_Name <span class="type">VARCHAR(100)</span>,
+    IL_Column_Name <span class="type">VARCHAR(100)</span>,
+    IL_Data_Type <span class="type">VARCHAR(100)</span>,
+    Constraints <span class="type">VARCHAR(50)</span>,
+    Source_Table_Name <span class="type">VARCHAR(100)</span>,
+    Source_Column_Name <span class="type">VARCHAR(100)</span>,
+    Source_Data_Type <span class="type">VARCHAR(100)</span>,
+    Active_Flag <span class="type">TINYINT</span>,
+    Constant_Insert_Column <span class="type">VARCHAR(10)</span>,
+    Dimension_Transaction <span class="type">VARCHAR(10)</span>
+);
+
+<span class="keyword">CREATE TABLE</span> ELT_Selective_Source_Metadata (
+    Connection_Id <span class="type">BIGINT</span>,
+    Schema_Name <span class="type">VARCHAR(100)</span>,
+    Table_Name <span class="type">VARCHAR(100)</span>,
+    Dimension_Transaction <span class="type">VARCHAR(10)</span>,
+    Isfileupload <span class="type">VARCHAR(10)</span>,
+    Active_Flag <span class="type">TINYINT</span>,
+    File_Id <span class="type">VARCHAR(150)</span>
+);
+
+<span class="keyword">CREATE TABLE</span> ELT_Create_Script (
+    Connection_Id <span class="type">BIGINT</span>,
+    IL_Table_Name <span class="type">VARCHAR(100)</span>,
+    Script_Type <span class="type">VARCHAR(50)</span>,
+    Script <span class="type">TEXT</span>
+);
+
+<span class="keyword">CREATE TABLE</span> ELT_IL_Settings_Info (
+    Connection_Id <span class="type">BIGINT</span>,
+    Schema_Name <span class="type">VARCHAR(100)</span>,
+    Settings_Category <span class="type">VARCHAR(100)</span>,
+    Setting_Value <span class="type">VARCHAR(100)</span>,
+    Active_Flag <span class="type">VARCHAR(10)</span>
+);</code></pre>
+            </div>
+
+            <h3>2. Launching the App</h3>
+            <p>Start the server on port <code>8080</code> using Maven:</p>
+            <div class="code-container">
+                <div class="code-header">
+                    <span class="code-lang">Shell Terminal</span>
+                </div>
+                <pre><code>cd java_elt_app
+mvn clean spring-boot:run</code></pre>
+            </div>
+        </section>
+
+        <!-- INTERACTIVE SIMULATOR -->
+        <section id="sandbox" class="card simulator-section">
+            <h2>Interactive API Simulator</h2>
+            <p>
+                Use this testing console to simulate API calls. Selecting an action executes the request, displaying execution logs, **generating actual database SQL outputs**, and resolving **active configuration values** under the separate tabs below.
+            </p>
+
+            <div class="grid-2" style="grid-template-columns: 1fr 1.8fr; margin-bottom: 2rem;">
+                <!-- Left Control Form -->
+                <div>
+                    <div class="form-group">
+                        <label class="form-label" for="sim-endpoint">Select API Action</label>
+                        <select id="sim-endpoint" class="form-input form-select" onchange="loadMockPayload()">
+                            <option value="stage">1. Stage Metadata (/api/metadata/file/stage)</option>
+                            <option value="commit">2. Commit Metadata (/api/metadata/file/commit)</option>
+                            <option value="ddl-dim">3. Generate Dimension DDL (/api/metadata/ddl/dimension)</option>
+                            <option value="ddl-tx">4. Generate Transaction DDL (/api/metadata/ddl/transaction)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="sim-conn">Connection ID</label>
+                        <input type="number" id="sim-conn" class="form-input" value="105">
+                    </div>
+
+                    <div class="form-group" id="file-field-group">
+                        <label class="form-label" for="sim-file">File ID / CSV Name</label>
+                        <input type="text" id="sim-file" class="form-input" value="customers_upload_v1.csv">
+                    </div>
+
+                    <div class="form-group" id="table-field-group" style="display:none;">
+                        <label class="form-label" for="sim-table">Target Table Name</label>
+                        <input type="text" id="sim-table" class="form-input" value="IL_Customers">
+                    </div>
+
+                    <div class="form-group" id="dialect-field-group">
+                        <label class="form-label" for="sim-dialect">Target Database Dialect</label>
+                        <select id="sim-dialect" class="form-input form-select">
+                            <option value="mysql">MySQL Dialect</option>
+                            <option value="postgres">PostgreSQL Dialect</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group" id="suffix-field-group">
+                        <label class="form-label" for="sim-suffix">Schema Target Suffix Value (config)</label>
+                        <input type="text" id="sim-suffix" class="form-input" value="v2" placeholder="e.g. v2, D, temp (leave blank for none)">
+                    </div>
+
+                    <button class="btn-primary" onclick="runSimulation()" style="width: 100%;">
+                        <svg style="width:20px;height:20px;fill:currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Execute Request & Update Tabs
+                    </button>
+                </div>
+
+                <!-- Right Unified Tabbed Results Panel -->
+                <div class="simulator-results-panel">
+                    <div class="tab-headers" style="margin-bottom: 1rem; font-size: 0.9rem;">
+                        <button class="tab-btn active" id="btn-console-tab" onclick="switchSimResultTab(event, 'sim-console-tab')">Console Log</button>
+                        <button class="tab-btn" id="btn-script-tab" onclick="switchSimResultTab(event, 'sim-script-tab')">Generated Output Script</button>
+                        <button class="tab-btn" id="btn-config-tab" onclick="switchSimResultTab(event, 'sim-config-tab')">Configs & Values</button>
+                    </div>
+                    
+                    <!-- TAB 1: CONSOLE -->
+                    <div id="sim-console-tab" class="sim-result-content" style="display: block;">
+                        <div id="console-output" class="simulation-console">
+                            <div class="console-line">
+                                <span class="console-timestamp">[19:10:00]</span>
+                                <span class="console-info">Simulator initialized. Ready to execute requests. Logs will append here.</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- TAB 2: GENERATED SCRIPTS -->
+                    <div id="sim-script-tab" class="sim-result-content" style="display: none;">
+                        <div id="sim-script-placeholder" style="color: var(--text-muted); padding: 3rem 1rem; text-align: center; font-size: 0.95rem;">
+                            <svg style="width: 48px; height: 48px; fill: var(--text-muted); margin-bottom: 0.5rem;" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                            <div>Run simulation to view generated SQL scripts.</div>
+                        </div>
+                        
+                        <div id="sim-script-tabs" style="display: none;">
+                            <div class="tab-headers" id="script-subheaders" style="border-bottom: 1px solid var(--border-color); font-size: 0.85rem; margin-bottom: 1rem; gap: 0.25rem;">
+                                <!-- Dynamic Script headers -->
+                            </div>
+                            <div id="script-subcontents">
+                                <!-- Dynamic SQL strings code containers -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- TAB 3: RESOLVED CONFIGS -->
+                    <div id="sim-config-tab" class="sim-result-content" style="display: none;">
+                        <div id="sim-config-placeholder" style="color: var(--text-muted); padding: 3rem 1rem; text-align: center; font-size: 0.95rem;">
+                            <svg style="width: 48px; height: 48px; fill: var(--text-muted); margin-bottom: 0.5rem;" viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+                            <div>Run simulation to inspect resolved variables and constants.</div>
+                        </div>
+                        
+                        <div id="sim-config-data" style="display: none; height: 350px; overflow-y: auto;">
+                            <div class="table-responsive" style="margin: 0; border: none;">
+                                <table style="font-size: 0.85rem;">
+                                    <thead>
+                                        <tr>
+                                            <th>Config Parameter</th>
+                                            <th>Resolved Value</th>
+                                            <th>Source Location / Variable</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="sim-config-rows">
+                                        <!-- Dynamic Config Rows -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- INTERACTIVE JAVASCRIPT LOGIC -->
+    <script>
+        // Tab switcher for general sections
+        function switchTab(evt, tabId) {
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Tab switcher for Simulator Results Panel
+        function switchSimResultTab(evt, tabId) {
+            const panel = evt.currentTarget.closest('.simulator-results-panel');
+            const contents = panel.querySelectorAll('.sim-result-content');
+            contents.forEach(content => content.style.display = 'none');
+            
+            const buttons = panel.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).style.display = 'block';
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Sub tab switcher inside Simulator SQL script displays
+        function switchScriptTab(evt, tabId) {
+            const container = document.getElementById('script-subcontents');
+            const contents = container.querySelectorAll('.script-content');
+            contents.forEach(content => content.style.display = 'none');
+            
+            const headers = document.getElementById('script-subheaders');
+            const buttons = headers.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).style.display = 'block';
+            evt.currentTarget.classList.add('active');
+        }
+
+        // Copy Code utility
+        function copyCode(btn) {
+            const container = btn.closest('.code-container');
+            const code = container.querySelector('code').innerText;
+            
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = btn.innerText;
+                btn.innerText = "Copied!";
+                btn.classList.add('copied');
+                
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        // Simulator Field Swapping based on endpoint selection
+        function loadMockPayload() {
+            const endpoint = document.getElementById('sim-endpoint').value;
+            const fileGroup = document.getElementById('file-field-group');
+            const tableGroup = document.getElementById('table-field-group');
+            const suffixGroup = document.getElementById('suffix-field-group');
+            const dialectGroup = document.getElementById('dialect-field-group');
+            const fileInput = document.getElementById('sim-file');
+            const tableInput = document.getElementById('sim-table');
+
+            if (endpoint === 'stage') {
+                fileGroup.style.display = 'block';
+                tableGroup.style.display = 'none';
+                suffixGroup.style.display = 'none';
+                dialectGroup.style.display = 'none';
+                fileInput.value = 'customers_upload_v1.csv';
+            } else if (endpoint === 'commit') {
+                fileGroup.style.display = 'block';
+                tableGroup.style.display = 'block';
+                suffixGroup.style.display = 'none';
+                dialectGroup.style.display = 'none';
+                fileInput.value = 'customers_upload_v1.csv';
+                tableInput.value = 'IL_Customers';
+            } else {
+                // DDL generation calls
+                fileGroup.style.display = 'none';
+                tableGroup.style.display = 'block';
+                suffixGroup.style.display = 'block';
+                dialectGroup.style.display = 'block';
+                tableInput.value = endpoint === 'ddl-dim' ? 'IL_Customers' : 'IL_Orders';
+            }
+        }
+
+        // Run Simulation Action
+        function runSimulation() {
+            const consoleBox = document.getElementById('console-output');
+            const endpoint = document.getElementById('sim-endpoint').value;
+            const connId = document.getElementById('sim-conn').value;
+            const fileId = document.getElementById('sim-file').value;
+            const tableNameRaw = document.getElementById('sim-table').value;
+            const dialect = document.getElementById('sim-dialect').value;
+            const suffix = document.getElementById('sim-suffix').value.trim();
+            
+            // Resolve actual target table name using suffix logic
+            const tableName = suffix ? `${tableNameRaw}_${suffix}` : tableNameRaw;
+
+            const now = new Date();
+            const timeStr = now.toTimeString().split(' ')[0];
+
+            let logLines = [];
+
+            // Add starting lines
+            logLines.push({ type: 'info', text: `Initiating POST request for /api/metadata/${endpoint === 'ddl-dim' ? 'ddl/dimension' : endpoint === 'ddl-tx' ? 'ddl/transaction' : endpoint === 'stage' ? 'file/stage' : 'file/commit'}` });
+
+            // 1. POPULATE SCRIPTS AND CONFIGURATION TABS BEFORE SPEED SIMULATION LOGS
+            populateGeneratedScripts(endpoint, tableNameRaw, tableName, fileId, connId, dialect);
+            populateConfigValues(endpoint, tableNameRaw, tableName, fileId, connId, dialect, suffix);
+
+            if (endpoint === 'stage') {
+                logLines.push({ type: 'log', text: `Payload: { "fileId": "${fileId}", "connectionId": ${connId} }` });
+                logLines.push({ type: 'info', text: `Spring Boot Context -> Acquired Hikari connection pool slot` });
+                logLines.push({ type: 'log', text: `Executing Query: DELETE FROM ELT_IL_Source_Mapping_Info_Temp WHERE File_Id = '${fileId}' AND Connection_Id = ${connId}` });
+                logLines.push({ type: 'success', text: `Database response: 18 rows removed.` });
+                logLines.push({ type: 'success', text: `Response 200 OK: "Temp metadata staged/cleared successfully for file: ${fileId}"` });
+            } 
+            else if (endpoint === 'commit') {
+                logLines.push({ type: 'log', text: `Payload: { "fileId": "${fileId}", "connectionId": ${connId}, "tableName": "${tableNameRaw}", "dwTableName": "${tableName}", "tableType": "Dimension" }` });
+                logLines.push({ type: 'info', text: `Starting transaction scope...` });
+                logLines.push({ type: 'log', text: `Query: DELETE FROM ELT_IL_Source_Mapping_Info_Saved WHERE Active_Flag = 1 AND Connection_Id = ${connId} AND File_Id = '${fileId}'` });
+                logLines.push({ type: 'log', text: `Query: INSERT INTO ELT_IL_Source_Mapping_Info_Saved (...) SELECT ... FROM ELT_IL_Source_Mapping_Info_Temp` });
+                logLines.push({ type: 'success', text: `Inserted 12 mapped columns into Saved Repository` });
+                logLines.push({ type: 'log', text: `Query: UPDATE ELT_Selective_Source_Metadata SET Isfileupload = '1' WHERE File_Id = '${fileId}'` });
+                logLines.push({ type: 'success', text: `Transaction committed successfully.` });
+                logLines.push({ type: 'success', text: `Response 200 OK: "File metadata committed to Saved for table: ${tableNameRaw}"` });
+            } 
+            else if (endpoint === 'ddl-dim') {
+                logLines.push({ type: 'log', text: `Payload: { "connectionId": ${connId}, "selectiveTables": ["${tableNameRaw}"] }` });
+                logLines.push({ type: 'info', text: `Querying Active Suffix values Category 'Suffix' for Connection: ${connId} ...` });
+                if (suffix) {
+                    logLines.push({ type: 'info', text: `Suffix mapping found: '${suffix}'. Derived table target: '${tableName}'` });
+                }
+                logLines.push({ type: 'info', text: `Parsing active mappings from Saved table for ${tableNameRaw}` });
+                logLines.push({ type: 'info', text: `Datatype cache lookup for columns (Seed mapping check)...` });
+                logLines.push({ type: 'log', text: `Generating Dimension SQL scripts using dialect implementation: ${dialect === 'mysql' ? 'MysqlDdlDialect' : 'PostgresDdlDialect'}` });
+                logLines.push({ type: 'info', text: `Auditing scripts into ELT_Create_Script table` });
+                logLines.push({ type: 'info', text: `Executing generated scripts physically against target database...` });
+                logLines.push({ type: 'success', text: `Successfully built physical tables: ${tableName}, ${tableName}_Stg, ${tableName}_Deletes` });
+                logLines.push({ type: 'success', text: `Response 200 OK: "Dimension DDL scripts generated successfully."` });
+            } 
+            else if (endpoint === 'ddl-tx') {
+                logLines.push({ type: 'log', text: `Payload: { "connectionId": ${connId}, "selectiveTables": ["${tableNameRaw}"] }` });
+                logLines.push({ type: 'info', text: `Querying Active Suffix values Category 'Suffix' for Connection: ${connId} ...` });
+                if (suffix) {
+                    logLines.push({ type: 'info', text: `Suffix mapping found: '${suffix}'. Derived table target: '${tableName}'` });
+                }
+                logLines.push({ type: 'info', text: `Parsing active mappings from Saved table for ${tableNameRaw}` });
+                logLines.push({ type: 'log', text: `Generating Transaction SQL scripts using dialect implementation: ${dialect === 'mysql' ? 'MysqlDdlDialect' : 'PostgresDdlDialect'}` });
+                logLines.push({ type: 'info', text: `Auditing scripts into ELT_Create_Script table` });
+                logLines.push({ type: 'info', text: `Executing generated scripts physically against target database...` });
+                logLines.push({ type: 'success', text: `Successfully built physical tables: ${tableName}, ${tableName}_Deletes (Skipped staging layer)` });
+                logLines.push({ type: 'success', text: `Response 200 OK: "Transaction DDL scripts generated successfully."` });
+            }
+
+            // Print output to console box sequentially to preserve animation
+            logLines.forEach((line, index) => {
+                setTimeout(() => {
+                    const row = document.createElement('div');
+                    row.className = 'console-line';
+                    
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'console-timestamp';
+                    timeSpan.innerText = `[${timeStr}]`;
+                    
+                    const logSpan = document.createElement('span');
+                    logSpan.className = `console-${line.type}`;
+                    logSpan.innerText = line.text;
+                    
+                    row.appendChild(timeSpan);
+                    row.appendChild(logSpan);
+                    consoleBox.appendChild(row);
+                    consoleBox.scrollTop = consoleBox.scrollHeight;
+                }, index * 40);
+            });
+
+            // Automatically focus back to console tab when starting run
+            document.getElementById('btn-console-tab').click();
+        }
+
+        // Populates the "Generated Output Script" Tab with the exact simulated queries
+        function populateGeneratedScripts(endpoint, tableNameRaw, tableName, fileId, connId, dialect) {
+            const placeholder = document.getElementById('sim-script-placeholder');
+            const tabsContainer = document.getElementById('sim-script-tabs');
+            const subheaders = document.getElementById('script-subheaders');
+            const subcontents = document.getElementById('script-subcontents');
+
+            placeholder.style.display = 'none';
+            tabsContainer.style.display = 'block';
+            subheaders.innerHTML = '';
+            subcontents.innerHTML = '';
+
+            let scripts = [];
+
+            if (endpoint === 'stage') {
+                const stageSql = `<span class="keyword">DELETE FROM</span> ELT_IL_Source_Mapping_Info_Temp 
+<span class="keyword">WHERE</span> File_Id = <span class="string">'${fileId}'</span> 
+  <span class="keyword">AND</span> Connection_Id = <span class="number">${connId}</span>;`;
+
+                scripts = [{ label: 'Staging Clean Script', code: stageSql }];
+            } 
+            else if (endpoint === 'commit') {
+                const deleteSql = `<span class="keyword">DELETE FROM</span> ELT_IL_Source_Mapping_Info_Saved 
+<span class="keyword">WHERE</span> Active_Flag = <span class="number">1</span> 
+  <span class="keyword">AND</span> (Constant_Insert_Column <span class="keyword">IS NULL OR</span> Constant_Insert_Column &lt;&gt; <span class="string">'Y'</span>) 
+  <span class="keyword">AND</span> Constraints <span class="keyword">NOT IN</span> (<span class="string">'SK'</span>, <span class="string">'PK'</span>) 
+  <span class="keyword">AND</span> Connection_Id = <span class="number">${connId}</span> 
+  <span class="keyword">AND</span> File_Id = <span class="string">'${fileId}'</span> 
+  <span class="keyword">AND</span> Source_Table_Name = <span class="string">'${tableNameRaw}'</span>;`;
+
+                const insertSql = `<span class="keyword">INSERT INTO</span> ELT_IL_Source_Mapping_Info_Saved (
+    Connection_Id, Table_Schema, File_Id, IL_Table_Name, IL_Column_Name, IL_Data_Type, 
+    Constraints, Source_Table_Name, Source_Column_Name, Source_Data_Type, Active_Flag, Dimension_Transaction
+)
+<span class="keyword">SELECT</span> 
+    Connection_Id, TABLE_SCHEMA, File_Id, IL_Table_Name, IL_Column_Name, IL_Data_Type, 
+    Constraints, Source_Table_Name, Source_Column_Name, Source_Data_Type, <span class="number">1</span>, <span class="string">'Dimension'</span>
+<span class="keyword">FROM</span> ELT_IL_Source_Mapping_Info_Temp
+<span class="keyword">WHERE</span> File_Id = <span class="string">'${fileId}'</span> <span class="keyword">AND</span> Connection_Id = <span class="number">${connId}</span> <span class="keyword">AND</span> Source_Table_Name = <span class="string">'${tableNameRaw}'</span>;`;
+
+                const updateSql = `<span class="keyword">UPDATE</span> ELT_Selective_Source_Metadata 
+<span class="keyword">SET</span> Active_Flag = <span class="number">1</span>, Isfileupload = <span class="string">'1'</span>, Dimension_Transaction = <span class="string">'Dimension'</span>
+<span class="keyword">WHERE</span> File_Id = <span class="string">'${fileId}'</span> 
+  <span class="keyword">AND</span> Connection_Id = <span class="number">${connId}</span> 
+  <span class="keyword">AND</span> Table_Name = <span class="string">'${tableNameRaw}'</span>;`;
+
+                scripts = [
+                    { label: '1. Clean Saved', code: deleteSql },
+                    { label: '2. Promote Temp to Saved', code: insertSql },
+                    { label: '3. Update Master Metadata', code: updateSql }
+                ];
+            } 
+            else if (endpoint === 'ddl-dim') {
+                scripts = [
+                    { label: 'Main Table DDL', code: buildMockDdl(tableName, 'main', dialect) },
+                    { label: 'Staging Table DDL', code: buildMockDdl(tableName + '_Stg', 'stg', dialect) },
+                    { label: 'Deletes Table DDL', code: buildMockDdl(tableName + '_Deletes', 'deletes', dialect) }
+                ];
+            } 
+            else if (endpoint === 'ddl-tx') {
+                scripts = [
+                    { label: 'Main Table DDL', code: buildMockDdl(tableName, 'tx-main', dialect) },
+                    { label: 'Deletes Table DDL', code: buildMockDdl(tableName + '_Deletes', 'deletes', dialect) }
+                ];
+            }
+
+            // Build Sub-tabs structures
+            scripts.forEach((scr, i) => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${i === 0 ? 'active' : ''}`;
+                btn.innerText = scr.label;
+                btn.setAttribute('onclick', `switchScriptTab(event, 'sub-tab-${i}')`);
+                subheaders.appendChild(btn);
+
+                const contentDiv = document.createElement('div');
+                contentDiv.id = `sub-tab-${i}`;
+                contentDiv.className = 'script-content';
+                contentDiv.style.display = i === 0 ? 'block' : 'none';
+
+                const codeBox = document.createElement('div');
+                codeBox.className = 'code-container';
+                codeBox.style.margin = '0';
+                codeBox.innerHTML = `
+                    <div class="code-header">
+                        <span class="code-lang">Generated Script SQL Output</span>
+                        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+                    </div>
+                    <pre><code>${scr.code}</code></pre>
+                `;
+                contentDiv.appendChild(codeBox);
+                subcontents.appendChild(contentDiv);
+            });
+        }
+
+        // Populates the "Configs & Values" Tab with the exact variables resolved in memory
+        function populateConfigValues(endpoint, tableNameRaw, tableName, fileId, connId, dialect, suffix) {
+            const placeholder = document.getElementById('sim-config-placeholder');
+            const dataTable = document.getElementById('sim-config-data');
+            const tbody = document.getElementById('sim-config-rows');
+
+            placeholder.style.display = 'none';
+            dataTable.style.display = 'block';
+            tbody.innerHTML = '';
+
+            let configs = [
+                { param: 'spring.application.name', val: 'elt-processor', src: 'application.properties' },
+                { param: 'elt.connection-id', val: connId, src: 'Injected API Request / Context parameter' },
+                { param: 'elt.batch-size', val: '10,000 records', src: 'application.properties (Hikari commit boundary)' },
+                { param: 'Target DB Dialect Class', val: dialect === 'mysql' ? 'MysqlDdlDialect.java' : 'PostgresDdlDialect.java', src: 'Spring Context Qualifier Bean Injection' },
+                { param: 'Target DB Driver Class', val: dialect === 'mysql' ? 'com.mysql.cj.jdbc.Driver' : 'org.postgresql.Driver', src: 'application.properties' },
+                { param: 'Active Connection Suffix category', val: 'Suffix (Active_Flag = 1)', src: 'ELT_IL_Settings_Info (DB Lookup)' },
+                { param: 'Resolved Suffix Value', val: suffix ? `'${suffix}'` : 'NULL (No suffix override applied)', src: 'ELT_IL_Settings_Info.Setting_Value (Filtered by connection)' },
+                { param: 'Source / Raw Table Name', val: tableNameRaw, src: 'ELT_Selective_Source_Metadata.Table_Name' },
+                { param: 'Resolved Target DwTableName', val: tableName, src: 'TableConfig.getDwTableName() model logic' }
+            ];
+
+            if (endpoint === 'ddl-dim') {
+                configs.push({ param: 'Resolved Staging Table', val: `${tableName}_Stg`, src: 'DdlGenerationService.generateDimensionTables()' });
+                configs.push({ param: 'Resolved Deletes Table', val: `${tableName}_Deletes`, src: 'DdlGenerationService.generateDimensionTables()' });
+            } else if (endpoint === 'ddl-tx') {
+                configs.push({ param: 'Resolved Staging Table', val: 'N/A (Skipped for transaction pipelines)', src: 'DdlGenerationService.generateTransactionTables()' });
+                configs.push({ param: 'Resolved Deletes Table', val: `${tableName}_Deletes`, src: 'DdlGenerationService.generateTransactionTables()' });
+            }
+
+            // Append datatype cache overrides
+            configs.push(
+                { param: 'Datatype default conversion (varchar)', val: "'' (Empty String)", src: 'ELT_Datatype_Conversions in-memory cache' },
+                { param: 'Datatype default conversion (int/bigint)', val: "'0'", src: 'ELT_Datatype_Conversions in-memory cache' },
+                { param: 'Datatype default conversion (datetime)', val: "'1900-01-01 00:00:00'", src: 'ELT_Datatype_Conversions in-memory cache' }
+            );
+
+            configs.forEach(conf => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong><code>${conf.param}</code></strong></td>
+                    <td><span style="color: var(--success); font-family: var(--font-code); font-size: 0.85rem;">${conf.val}</span></td>
+                    <td style="color: var(--text-muted); font-size: 0.8rem;">${conf.src}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Mock DDL builders based on dialect rules
+        function buildMockDdl(tableName, phase, dialect) {
+            if (dialect === 'mysql') {
+                if (phase === 'main' || phase === 'stg') {
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> \`${tableName}\` (
+  \`Company_Id\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`DataSource_Id\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`Customer_Key\` <span class="type">bigint(32)</span> <span class="keyword">NOT NULL</span>${phase === 'main' ? ' <span class="keyword">AUTO_INCREMENT</span>' : ' <span class="keyword">DEFAULT</span> <span class="number">0</span>'} COMMENT <span class="string">'The Surrogate Key + The PK'</span>,
+  \`Customer_Name\` <span class="type">varchar(150)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Customer_Email\` <span class="type">varchar(150)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Phone_Number\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Source_Hash_Value\` <span class="type">varchar(32)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Mismatch_Flag\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Added_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  \`Added_User\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Updated_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  \`Updated_User\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (\`Company_Id\`, \`DataSource_Id\`, \`Customer_Key\`)${phase === 'main' ? ',\n  <span class="keyword">KEY</span> `KEY_Customer_Key` (`Customer_Key`)' : ''}
+) ENGINE=InnoDB <span class="keyword">DEFAULT CHARSET</span>=utf8 <span class="keyword">COLLATE</span>=utf8_unicode_ci;`;
+                } 
+                else if (phase === 'tx-main') {
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> \`${tableName}\` (
+  \`Company_Id\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`DataSource_Id\` <span class="type">varchar(100)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`Orders_Key\` <span class="type">bigint(32)</span> <span class="keyword">NOT NULL AUTO_INCREMENT</span> COMMENT <span class="string">'The Surrogate Key + The PK'</span>,
+  \`Order_Number\` <span class="type">varchar(150)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Amount\` <span class="type">double</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="number">0.0</span>,
+  \`Order_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  \`Source_Hash_Value\` <span class="type">varchar(200)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Added_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  \`Added_User\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  \`Updated_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  \`Updated_User\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (\`Company_Id\`, \`DataSource_Id\`, \`Orders_Key\`),
+  <span class="keyword">KEY</span> \`KEY_Orders_Key\` (\`Orders_Key\`)
+) ENGINE=InnoDB <span class="keyword">DEFAULT CHARSET</span>=utf8 <span class="keyword">COLLATE</span>=utf8_unicode_ci;`;
+                }
+                else { // deletes table
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> \`${tableName}\` (
+  \`Company_Id\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`DataSource_Id\` <span class="type">varchar(50)</span> <span class="keyword">COLLATE</span> utf8_unicode_ci <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  \`Key_Id\` <span class="type">bigint(32)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="number">0</span>,
+  \`Deleted_Date\` <span class="type">datetime</span> <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (\`Company_Id\`, \`DataSource_Id\`, \`Key_Id\`)
+) ENGINE=InnoDB <span class="keyword">DEFAULT CHARSET</span>=utf8 <span class="keyword">COLLATE</span>=utf8_unicode_ci;`;
+                }
+            } 
+            else { // POSTGRES
+                if (phase === 'main' || phase === 'stg') {
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> ${tableName} (
+  Company_Id <span class="type">varchar(50)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  DataSource_Id <span class="type">varchar(50)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  Customer_Key ${phase === 'main' ? '<span class="type">BIGSERIAL</span>' : '<span class="type">bigint</span> <span class="keyword">DEFAULT</span> <span class="number">0</span>'} <span class="keyword">NOT NULL</span>,
+  Customer_Name <span class="type">varchar(150)</span> <span class="keyword">DEFAULT NULL</span>,
+  Customer_Email <span class="type">varchar(150)</span> <span class="keyword">DEFAULT NULL</span>,
+  Phone_Number <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  Source_Hash_Value <span class="type">varchar(32)</span> <span class="keyword">DEFAULT NULL</span>,
+  Mismatch_Flag <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  Added_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  Added_User <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  Updated_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  Updated_User <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (Company_Id, DataSource_Id, Customer_Key)
+);
+
+<span class="keyword">COMMENT ON COLUMN</span> ${tableName}.Customer_Key <span class="keyword">IS</span> <span class="string">'The Surrogate Key + The PK'</span>;`;
+                } 
+                else if (phase === 'tx-main') {
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> ${tableName} (
+  Company_Id <span class="type">varchar(50)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  DataSource_Id <span class="type">varchar(100)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  Orders_Key <span class="type">BIGSERIAL</span> <span class="keyword">NOT NULL</span>,
+  Order_Number <span class="type">varchar(150)</span> <span class="keyword">DEFAULT NULL</span>,
+  Amount <span class="type">double precision</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="number">0.0</span>,
+  Order_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  Source_Hash_Value <span class="type">varchar(200)</span> <span class="keyword">DEFAULT NULL</span>,
+  Added_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  Added_User <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  Updated_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  Updated_User <span class="type">varchar(50)</span> <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (Company_Id, DataSource_Id, Orders_Key)
+);
+
+<span class="keyword">COMMENT ON COLUMN</span> ${tableName}.Orders_Key <span class="keyword">IS</span> <span class="string">'The Surrogate Key + The PK'</span>;`;
+                }
+                else { // deletes
+                    return `<span class="keyword">CREATE TABLE IF NOT EXISTS</span> ${tableName} (
+  Company_Id <span class="type">varchar(50)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  DataSource_Id <span class="type">varchar(50)</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="string">''</span>,
+  Key_Id <span class="type">bigint</span> <span class="keyword">NOT NULL DEFAULT</span> <span class="number">0</span>,
+  Deleted_Date <span class="type">timestamp</span> <span class="keyword">DEFAULT NULL</span>,
+  <span class="keyword">PRIMARY KEY</span> (Company_Id, DataSource_Id, Key_Id)
+);`;
+                }
+            }
+        }
+
+        // Initialize Simulator elements on load
+        loadMockPayload();
+    </script>
+</body>
+</html>
